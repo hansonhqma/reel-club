@@ -20,4 +20,4 @@ ENV DATA_DIR=/data
 
 EXPOSE 43123
 
-CMD ["node", "scripts/serve-club-copy.mjs"]
+CMD ["npm", "start"]
