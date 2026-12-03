@@ -1,13 +1,18 @@
 import assert from "node:assert/strict"
 import fs from "node:fs"
+import React, { createElement } from "react"
+import { renderToStaticMarkup } from "react-dom/server"
 import { after, test } from "node:test"
 import { GET, PUT } from "../src/app/api/notes/route.ts"
+import { MovieNote } from "../src/components/movie-note.tsx"
 import { createMember, createSession, findUserByUsername, SESSION_COOKIE } from "../src/lib/auth.ts"
 import { closeDb, getDb } from "../src/lib/db.ts"
 import { listMovieNotes, saveMovieNote } from "../src/lib/movie-notes.ts"
 import { migrateMovieNotes, MOVIE_NOTE_MAX, MOVIE_NOTES_MIGRATION } from "../src/lib/movie-notes-migrate.ts"
 import { closeUtrMovie, skipUtrMovie, startUtrRating, suggestUtrMovie } from "../src/lib/utr.ts"
 import { prepareTestDb } from "./helpers.ts"
+
+globalThis.React = React
 
 const dir = prepareTestDb()
 
@@ -35,6 +40,39 @@ function authed(userId: number, path: string, init?: RequestInit): Request {
   headers.set("cookie", `${SESSION_COOKIE}=${token}`)
   return new Request(`http://club.test${path}`, { ...init, headers })
 }
+
+test("a list card stays closed until opened, and Save starts disabled", () => {
+  const card = {
+    movieId: 1,
+    title: "Heat",
+    rank: 1,
+    label: "Loved it",
+    score: 8.5,
+  }
+  const closed = renderToStaticMarkup(createElement(MovieNote, { ...card, initial: "" }))
+  assert.match(closed, /aria-expanded="false"/)
+  assert.match(closed, /Heat/)
+  assert.doesNotMatch(closed, /<textarea/)
+  assert.doesNotMatch(closed, /aria-label="Note"/)
+
+  const noted = renderToStaticMarkup(createElement(MovieNote, { ...card, initial: "The diner scene." }))
+  assert.match(noted, /aria-expanded="false"/)
+  assert.match(noted, /aria-label="Note"/)
+  assert.doesNotMatch(noted, /The diner scene/)
+
+  const open = renderToStaticMarkup(createElement(MovieNote, { ...card, initial: "", startOpen: true }))
+  assert.match(open, /aria-expanded="true"/)
+  assert.match(open, /Add a note/)
+  assert.match(open, /disabled/)
+  assert.match(open, />Save</)
+  assert.doesNotMatch(open, /Saving\.\.\./)
+
+  const openKept = renderToStaticMarkup(
+    createElement(MovieNote, { ...card, initial: "The diner scene.", startOpen: true }),
+  )
+  assert.match(openKept, /The diner scene\./)
+  assert.match(openKept, /disabled/)
+})
 
 test("notes stay private to the author and only attach to a rated movie", async () => {
   createMember({ username: "ada", name: "Ada", password: "correct-horse", isAdmin: true })

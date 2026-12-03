@@ -75,17 +75,15 @@ export default async function UtrPage({ searchParams }: { searchParams: Promise<
         ) : (
           <ol className="space-y-2">
             {list.map((row) => (
-              <li key={row.movieId} className="rounded-2xl bg-card px-3 py-3 ring-1 ring-foreground/10">
-                <div className="flex items-center gap-3">
-                  <span className="w-8 text-center font-heading text-2xl tabular-nums text-primary">{row.rank}</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-heading text-xl leading-tight">{row.title}</span>
-                    <span className="text-sm text-muted-foreground">{UTR_BUCKET_LABELS[row.bucket as UtrBucket]}</span>
-                  </span>
-                  <span className="font-heading text-2xl tabular-nums">{row.score.toFixed(1)}</span>
-                </div>
-                <MovieNote movieId={row.movieId} title={row.title} initial={notes.get(row.movieId) ?? ""} />
-              </li>
+              <MovieNote
+                key={row.movieId}
+                movieId={row.movieId}
+                title={row.title}
+                rank={row.rank}
+                label={UTR_BUCKET_LABELS[row.bucket as UtrBucket]}
+                score={row.score}
+                initial={notes.get(row.movieId) ?? ""}
+              />
             ))}
           </ol>
         )}
