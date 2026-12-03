@@ -3,7 +3,9 @@ import { redirect } from "next/navigation"
 import { suggestUtrAction } from "@/app/utr/actions"
 import { OpenMovie } from "@/app/utr/open-movie"
 import { SuggestUtrForm } from "@/app/utr/suggest-form"
+import { MovieNote } from "@/components/movie-note"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { listMovieNotes } from "@/lib/movie-notes"
 import { getOpenUtrMovie, utrList, utrPending } from "@/lib/utr"
 import { utrOpenRoster } from "@/lib/utr-roster"
 import { UTR_BUCKET_LABELS, isUtrBucket, type UtrBucket } from "@/lib/utr-score"
@@ -18,6 +20,7 @@ export default async function UtrPage({ searchParams }: { searchParams: Promise<
   const query = await searchParams
   const open = getOpenUtrMovie()
   const list = utrList(user.id)
+  const notes = new Map(listMovieNotes(user.id).map((row) => [row.movieId, row.note]))
   const pending = open ? utrPending(user.id, open.id) : null
   const responseRow = open
     ? (getDb()
@@ -72,8 +75,8 @@ export default async function UtrPage({ searchParams }: { searchParams: Promise<
         ) : (
           <ol className="space-y-2">
             {list.map((row) => (
-              <li key={row.movieId}>
-                <div className="flex items-center gap-3 rounded-2xl bg-card px-3 py-3 ring-1 ring-foreground/10">
+              <li key={row.movieId} className="rounded-2xl bg-card px-3 py-3 ring-1 ring-foreground/10">
+                <div className="flex items-center gap-3">
                   <span className="w-8 text-center font-heading text-2xl tabular-nums text-primary">{row.rank}</span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-heading text-xl leading-tight">{row.title}</span>
@@ -81,6 +84,7 @@ export default async function UtrPage({ searchParams }: { searchParams: Promise<
                   </span>
                   <span className="font-heading text-2xl tabular-nums">{row.score.toFixed(1)}</span>
                 </div>
+                <MovieNote movieId={row.movieId} title={row.title} initial={notes.get(row.movieId) ?? ""} />
               </li>
             ))}
           </ol>

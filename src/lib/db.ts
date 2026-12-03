@@ -3,6 +3,7 @@ import path from "node:path"
 import Database from "better-sqlite3"
 import { backfillRatingEvents, cleanupUnwatchedMovies, RATING_EVENTS_SCHEMA } from "@/lib/rating-events"
 import { seedUtrFromLegacy, UTR_SCHEMA } from "@/lib/utr-migrate"
+import { migrateMovieNotes } from "@/lib/movie-notes-migrate"
 import { reopenShawshankForJason } from "@/lib/shawshank-reopen"
 
 const globalForDb = globalThis as unknown as {
@@ -253,6 +254,7 @@ export function migrate(db: Database.Database): void {
   cleanupUnwatchedMovies(db)
   seedUtrFromLegacy(db)
   reopenShawshankForJason(db)
+  migrateMovieNotes(db)
 }
 
 export function getDb(): Database.Database {
